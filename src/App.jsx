@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, createContext, useContext } from "react";
 import { supabase, supabasePublic } from './lib/supabase';
-import { Search, X, TrendingUp, Instagram, Facebook, ArrowLeft, Bold, Italic, List, LogIn, LogOut, Edit2, Trash2, Save, Eye, AlertTriangle, ShieldCheck, Clock, CheckCircle, XCircle, FileText, PenLine, MessageSquarePlus, RefreshCw, Send, Inbox, MessageCircle, ChevronLeft, ChevronRight, Share2, Copy, Link, Mail, Bookmark, BookmarkCheck, BookOpen, Download, ImagePlus, Heart, Menu } from "lucide-react";
+import { Search, X, TrendingUp, Instagram, Facebook, ArrowLeft, Bold, Italic, List, LogIn, LogOut, Edit2, Trash2, Save, Eye, AlertTriangle, ShieldCheck, Clock, CheckCircle, XCircle, FileText, PenLine, MessageSquarePlus, RefreshCw, Send, Inbox, MessageCircle, Share2, Copy, Link, Mail, Bookmark, BookmarkCheck, BookOpen, Download, ImagePlus, Heart, Menu } from "lucide-react";
 
 /* ── 날짜 헬퍼 ── */
 const today = () => {
@@ -152,41 +152,7 @@ const canReadBox  = r => r === "admin";       // 건의함 열람·삭제 모두
 const canDelComment = r => r === "admin";      // 댓글 모더레이션은 관리자만
 const allowedTypes  = r => r==="columnist" ? ["칼럼"] : ["기사","칼럼"];
 
-const DUMMY_ARTICLES = [
-  { id:1, category:"경제", type:"기사", date:"2026.04.03", views:4821, hero:true, status:"published",
-    title:"총학생회, 2026학년도 등록금 동결 협의 결과 발표",
-    summary:"총학생회가 학교 본부와의 협의 끝에 올해 등록금이 동결되었음을 공식 발표했다.",
-    body:"총학생회가 학교 본부와의 협의 끝에 올해 등록금이 동결되었음을 공식 발표했다.\n\n총학생회 의장은 '2년 연속 등록금 동결은 전례 없는 성과'라며 앞으로도 학생 복지를 위해 최선을 다하겠다고 밝혔다.", image:"" },
-  { id:2, category:"문화", type:"기사", date:"2026.04.02", views:3102, status:"published",
-    title:"봄 축제 '벚꽃런' 참가 신청 오늘부터 시작",
-    summary:"매년 봄마다 진행되는 교내 벚꽃런 행사 참가 신청이 오늘부터 시작됐다.",
-    body:"봄 축제 벚꽃런 참가 신청이 오늘부터 시작됐다.", image:"" },
-  { id:3, category:"기술", type:"칼럼", date:"2026.04.01", views:2890, status:"published", author:"박칼럼",
-    title:"[칼럼] AI 시대, 대학 교육이 바뀌어야 할 이유",
-    summary:"인공지능이 산업 전반을 재편하는 지금, 대학 교육 역시 변화를 피할 수 없다.",
-    body:"인공지능이 산업 전반을 재편하는 지금, 대학 교육 역시 변화를 피할 수 없다.", image:"" },
-  { id:4, category:"경제", type:"기사", date:"2026.03.31", views:2541, status:"published",
-    title:"청년 창업 지원금 확대…대학생 스타트업 급증",
-    summary:"정부의 청년 창업 지원금이 올해 두 배로 늘어났다.",
-    body:"정부의 청년 창업 지원금이 올해 두 배로 늘어나면서 대학생 스타트업 창업 건수가 크게 늘고 있다.", image:"" },
-  { id:5, category:"기술", type:"기사", date:"2026.03.30", views:1983, status:"published",
-    title:"교내 스마트 도서관 시스템 도입…AI가 책 추천",
-    summary:"중앙도서관이 AI 기반 도서 추천 시스템을 도입했다.",
-    body:"중앙도서관이 AI 기반 도서 추천 시스템을 도입했다.", image:"" },
-  { id:6, category:"문화", type:"칼럼", date:"2026.03.29", views:1756, status:"published", author:"최기고",
-    title:"[칼럼] 졸업작품전을 앞두고 — 예술의 의미를 묻다",
-    summary:"미술대학 졸업반 학생 32명의 작품이 모이는 졸업작품전을 앞두고 예술의 의미를 되짚어본다.",
-    body:"미술대학 졸업반 학생 32명의 작품이 모이는 졸업작품전을 앞두고 예술의 의미를 되짚어본다.", image:"" },
-  { id:7, category:"경제", type:"기사", date:"2026.03.28", views:1432, status:"published",
-    title:"물가 상승 속 대학생 알바 시급 실태 보고서",
-    summary:"최근 물가 상승으로 생활비 부담이 커진 대학생들의 아르바이트 현황을 취재했다.",
-    body:"최근 물가 상승으로 생활비 부담이 커진 대학생들의 아르바이트 현황을 취재했다.", image:"" },
-];
-
-const ART_KEY  = "segal_articles_v9";
 const DARK_KEY = "campus_voice_dark";
-const BOX_KEY  = "segal_suggestions_v2";
-const CMT_KEY  = (id) => `segal_comments_${id}`;
 
 const statusLabel = { published:"게재됨", pending:"승인 대기", rejected:"반려됨" };
 const statusStyle = { published:"bg-green-100 text-green-700", pending:"bg-yellow-100 text-yellow-700", rejected:"bg-red-100 text-red-600" };
@@ -1391,7 +1357,6 @@ export default function App() {
   const [visibleCount,setVisibleCount] = useState(20);
   const [bookmarks,setBookmarks]     = useState([]);
   const [bookmarkedArticles,setBookmarkedArticles] = useState([]);
-  const [readProgress,setReadProgress] = useState(0);
   const [form,setForm]               = useState({title:"",category:"경제",type:"기사",summary:"",body:"",image:"",imageSource:"",email:""});
   const bodyRef                      = useRef(null);
   const [bodyTab,setBodyTab]         = useState("write");   // 본문 작성 | 미리보기
@@ -1470,8 +1435,8 @@ export default function App() {
         // 공개 클라이언트로 조회 → 로그인 여부/만료 토큰과 무관하게 항상 기사가 로드됨
         const { data, error } = await supabasePublic.from('articles').select('*').order('created_at',{ascending:false});
         if(error) throw error;
-        setArticles(data && data.length > 0 ? data : DUMMY_ARTICLES);
-      }catch{ setArticles(DUMMY_ARTICLES); }
+        setArticles(data || []);
+      }catch{ setArticles([]); }
       setArticlesLoading(false);
       try{
         const saved=localStorage.getItem("cv_user");

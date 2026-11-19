@@ -30,10 +30,6 @@ jobs:
       - name: Audit (production deps)
         run: npm audit --omit=dev --audit-level=high
 
-      # 빌드 컴파일 확인(SSR 주입 단계는 Supabase 시크릿이 필요하므로 vite build만 수행)
+      # 빌드 확인 + 빌드 산출물에 service_role 키 등 서버 시크릿이 들어갔는지 스캔(build 스크립트에 포함)
       - name: Build
-        run: npx vite build
-
-      # 빌드 산출물에 service_role 키 등 서버 시크릿이 들어갔는지 스캔
-      - name: Scan bundle for secrets
-        run: node scripts/check-bundle-secrets.mjs
+        run: npm run build
