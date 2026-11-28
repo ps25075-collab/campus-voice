@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
+import { SITE_URL } from './_lib/site.js'
 
 export default async function handler(req, res) {
   // 인증 필수(fail-closed): CRON_SECRET 미설정 시에도 외부에서 임의 발송하지 못하도록 차단.
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
     auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
   })
 
-  const siteUrl = process.env.SITE_URL || 'https://campus-voice-green-gamma.vercel.app'
+  const siteUrl = SITE_URL
   const dateStr = new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric', weekday:'long' })
   const html = buildHTML(articles || [], siteUrl, dateStr)
 

@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import crypto from 'crypto'
 import { guardMutation } from './_lib/csrf.js'
+import { SITE_URL } from './_lib/site.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)
     return res.status(500).json({ error: 'mailer not configured' })
 
-  const siteUrl = process.env.SITE_URL || 'https://campus-voice-green-gamma.vercel.app'
+  const siteUrl = SITE_URL
   const confirmUrl = `${siteUrl}/api/subscribe-confirm?token=${token}`
   const transporter = nodemailer.createTransport({
     service: 'gmail',

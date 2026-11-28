@@ -6,7 +6,9 @@
 // #root의 자식을 교체하므로, 여기서 주입한 내용은 React 마운트 직후 사라진다.
 // (크롤러는 JS를 안 돌리므로 이 HTML을 그대로 본다.)
 
-const BASE = 'https://campus-voice-green-gamma.vercel.app';
+import { SITE_URL } from './site.js';
+
+const BASE = SITE_URL;
 
 export function escapeHtml(str) {
   return String(str == null ? '' : str)

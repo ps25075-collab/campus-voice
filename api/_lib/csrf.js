@@ -9,14 +9,16 @@
 //
 // 추가로 applyCors는 와일드카드(*) 없이 '자신의 도메인'만 허용하고 preflight(OPTIONS)를 처리한다.
 
-const PROD_ORIGIN = 'https://campus-voice-green-gamma.vercel.app';
+import { SITE_URL, LEGACY_SITE_URL } from './site.js';
+
+const PROD_ORIGIN = SITE_URL;
 
 // 화이트리스트 출처 목록(스킴+호스트[:포트]). 와일드카드는 절대 쓰지 않는다.
 //  - SITE_URL: 운영 도메인(환경변수)
 //  - VERCEL_URL: 이 배포 자신의 도메인(프리뷰 배포의 프런트=백엔드 동일 출처 허용)
 //  - localhost: 개발용(vite dev server)
 function buildAllowed() {
-  const list = new Set([PROD_ORIGIN]);
+  const list = new Set([PROD_ORIGIN, LEGACY_SITE_URL]);
   const fromEnv = (u) => {
     if (!u) return;
     try { list.add(new URL(u).origin); } catch { /* 무시 */ }

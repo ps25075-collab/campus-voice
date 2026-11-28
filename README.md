@@ -1,6 +1,6 @@
 # 오리너구리
 
-표선고등학교 학생 언론사 홈페이지 — https://campus-voice-green-gamma.vercel.app
+표선고등학교 학생 언론사 홈페이지 — https://pyoseon-ducky.vercel.app
 
 ## 기술 스택
 

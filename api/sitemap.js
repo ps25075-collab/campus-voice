@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-
-const BASE = 'https://campus-voice-green-gamma.vercel.app';
+import { SITE_URL as BASE } from './_lib/site.js';
 
 export default async function handler(req, res) {
   const supabase = createClient(

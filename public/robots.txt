@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://campus-voice-green-gamma.vercel.app/sitemap.xml
+Sitemap: https://pyoseon-ducky.vercel.app/sitemap.xml
