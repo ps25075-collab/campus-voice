@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useRef, useCallback, createContext, useContext } from "react";
 import { supabase, supabasePublic } from './lib/supabase';
+import { AdminMessages, ReporterMessages, useUnreadMessages } from './Messages';
 import { Search, X, TrendingUp, Instagram, Facebook, ArrowLeft, Bold, Italic, List, LogIn, LogOut, Edit2, Trash2, Save, Eye, AlertTriangle, ShieldCheck, Clock, CheckCircle, XCircle, FileText, PenLine, MessageSquarePlus, RefreshCw, Send, Inbox, MessageCircle, Share2, Copy, Link, Mail, Bookmark, BookmarkCheck, BookOpen, Download, ImagePlus, Heart, Menu } from "lucide-react";
 
 /* ── 날짜 헬퍼 ── */
@@ -1086,7 +1087,7 @@ const TERMS_TEXT = {
   service: {
     title: "서비스 이용약관",
     content: `제1조 (목적)
-이 약관은 표선고등학교 학생 언론사 '세계를 알리다'(이하 "서비스")가 제공하는 웹사이트 이용에 관한 조건 및 절차, 이용자와 서비스의 권리·의무 및 책임 사항을 규정함을 목적으로 합니다.
+이 약관은 표선고등학교 학생 언론사 '오리너구리'(이하 "서비스")가 제공하는 웹사이트 이용에 관한 조건 및 절차, 이용자와 서비스의 권리·의무 및 책임 사항을 규정함을 목적으로 합니다.
 
 제2조 (이용 대상)
 본 서비스는 표선고등학교 학생, 교직원 및 서비스에 관심 있는 일반 이용자를 대상으로 합니다. 회원 가입은 만 14세 이상이어야 하며, 14세 미만의 경우 법정 대리인의 동의가 필요합니다.
@@ -1119,7 +1120,7 @@ const TERMS_TEXT = {
   },
   privacy: {
     title: "개인정보 처리방침",
-    content: `표선고등학교 학생 언론사 '세계를 알리다'(이하 "서비스")는 이용자의 개인정보를 소중히 여기며, 「개인정보 보호법」을 준수합니다.
+    content: `표선고등학교 학생 언론사 '오리너구리'(이하 "서비스")는 이용자의 개인정보를 소중히 여기며, 「개인정보 보호법」을 준수합니다.
 
 제1조 (수집하는 개인정보 항목)
 서비스는 회원가입 및 서비스 제공을 위해 다음 정보를 수집합니다.
@@ -1147,7 +1148,7 @@ const TERMS_TEXT = {
 이용자는 언제든지 자신의 개인정보 조회·수정·삭제를 요청할 수 있으며, 관리자에게 문의하시기 바랍니다.
 
 제7조 (개인정보 보호책임자)
-· 소속: 표선고등학교 학생 언론사 '세계를 알리다'
+· 소속: 표선고등학교 학생 언론사 '오리너구리'
 · 문의: 서비스 내 건의함을 통해 접수
 
 시행일: 2026년 5월 1일`,
@@ -1257,19 +1258,19 @@ function ShareModal({ article, onClose, dark }) {
   };
 
   const shareGmail = () => {
-    const su = encodeURIComponent(`[세계를 알리다] ${article.title}`);
+    const su = encodeURIComponent(`[오리너구리] ${article.title}`);
     const body = encodeURIComponent(`${article.title}\n\n${article.summary||article.body?.slice(0,100)||''}\n\n기사 읽기: ${url}`);
     window.open(`https://mail.google.com/mail/?view=cm&su=${su}&body=${body}`, '_blank');
   };
 
   const shareEmail = () => {
-    const su = encodeURIComponent(`[세계를 알리다] ${article.title}`);
+    const su = encodeURIComponent(`[오리너구리] ${article.title}`);
     const body = encodeURIComponent(`${article.title}\n\n${article.summary||article.body?.slice(0,100)||''}\n\n기사 읽기: ${url}`);
     window.location.href = `mailto:?subject=${su}&body=${body}`;
   };
 
   const shareTwitter = () => {
-    const text = encodeURIComponent(`[세계를 알리다] ${article.title}`);
+    const text = encodeURIComponent(`[오리너구리] ${article.title}`);
     window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(url)}`, '_blank');
   };
 
@@ -1783,6 +1784,19 @@ export default function App() {
 
   // 스태프 세션 만료 공통 처리: 만료된 쿠키로 관리자 API가 401을 주면, 빈 목록을 조용히
   // 보여주지 않고 세션을 정리한 뒤 재로그인을 유도한다. (구 세션이 대기 기사를 숨기던 문제 방지)
+  // 관리자 ↔ 기자 메시지: 관리자(스태프)와 승인된 기자·칼럼니스트 회원만 사용.
+  const msgKind = user?.role==="admin" ? "admin" : (user?.isMember && (user.role==="reporter"||user.role==="columnist")) ? "reporter" : null;
+  const memberAuthHeaders=useCallback(async()=>{
+    try{ const { data } = await supabase.auth.getSession(); const t=data?.session?.access_token; if(t) return { Authorization:`Bearer ${t}` }; }catch{}
+    return {};
+  },[]);
+  const [unreadMsgs, refreshUnreadMsgs] = useUnreadMessages(msgKind, memberAuthHeaders);
+  const openMypage=()=>{
+    setPage("mypage"); loadMyArticles(user.id, user.name); loadBookmarks(user.id, !!user.isMember);
+    if(msgKind==="reporter"&&unreadMsgs>0) setMypageTab("messages");
+    else if(msgKind!=="reporter"&&mypageTab==="messages") setMypageTab("written");
+  };
+
   const handleStaffSessionExpired=()=>{
     try{ fetch('/api/login',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'logout' }) }); }catch{}
     try{ localStorage.removeItem("cv_user"); }catch{}
@@ -1967,7 +1981,7 @@ export default function App() {
     }
   };
   const startEdit=a=>{ setForm({title:a.title,category:a.category,type:a.type||"기사",summary:a.summary||"",body:a.body,image:a.image||"",imageSource:a.image_source||"",email:a.author_email||""}); setBodyTab("write"); setEditId(a.id); setSelected(null); setPage("write"); };
-  const closeArticle=()=>{ setSelected(null); document.title="세계를 알리다 — 표선고등학교 학생 언론사"; if(window.location.pathname.startsWith('/article/')){ window.history.pushState({}, '', '/'); } window.location.hash=""; if(user?.role==="admin"&&selected.status!=="published") setPage("admin"); };
+  const closeArticle=()=>{ setSelected(null); document.title="오리너구리 — 표선고등학교 학생 언론사"; if(window.location.pathname.startsWith('/article/')){ window.history.pushState({}, '', '/'); } window.location.hash=""; if(user?.role==="admin"&&selected.status!=="published") setPage("admin"); };
   const shareArticle=a=>{
     // 휴대폰 기본 공유창이 있으면 바로 띄우고, 없으면(대부분의 PC) 기존 공유 모달을 연다.
     if(navigator.share){ navigator.share({ title:a.title, text:a.summary||a.body?.slice(0,80)||'', url:`${window.location.origin}/article/${a.id}` }).catch(()=>{}); }
@@ -1981,7 +1995,7 @@ export default function App() {
     const newViews=alreadyCounted?(article.views||0):(article.views||0)+1;
     const updated={...article,views:newViews};
     setSelected(updated);
-    document.title = `${article.title} — 세계를 알리다`;
+    document.title = `${article.title} — 오리너구리`;
     // URL 갱신은 setArticles/await 보다 '먼저' 동기적으로 해야 한다. 그러지 않으면 아래
     // 조회수 setArticles 가 articles 를 바꿔 [articles] 라우팅 효과가 재실행되는데, 그때
     // window.location.pathname 이 아직 '이전' 기사 경로라 openFromUrl 이 이전 기사를 다시
@@ -2050,7 +2064,7 @@ export default function App() {
   const inp =dark?"bg-gray-800 border-gray-700 text-white placeholder-gray-500":"bg-white border-gray-300 placeholder-gray-400";
 
   const SNS=[
-    {icon:<Instagram size={14}/>,label:"인스타그램",color:"text-pink-500",href:"https://www.instagram.com/pyoseon_news_?cplk=djlidzZjN3lwYXF5"},
+    {icon:<Instagram size={14}/>,label:"인스타그램",color:"text-pink-500",href:"https://www.instagram.com/pyoseon_ducky_/"},
   ];
 
   return (
@@ -2067,14 +2081,15 @@ export default function App() {
           <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
             <span style={{color:accentText}} className="font-medium truncate max-w-[110px] sm:max-w-none">{roleLabel[user.role]} {user.name}</span>
             {user&&(
-              <button onClick={()=>{setPage("mypage");loadMyArticles(user.id, user.name);loadBookmarks(user.id, !!user.isMember);}} className="flex items-center gap-1 px-2 md:px-3 py-1 md:py-1.5 rounded-lg border border-green-700 text-green-700 hover:bg-green-700 hover:text-white transition-colors text-xs md:text-sm font-medium whitespace-nowrap">
+              <button onClick={()=>{openMypage();}} className="flex items-center gap-1 px-2 md:px-3 py-1 md:py-1.5 rounded-lg border border-green-700 text-green-700 hover:bg-green-700 hover:text-white transition-colors text-xs md:text-sm font-medium whitespace-nowrap">
                 <span className="hidden sm:inline">마이페이지</span><span className="sm:hidden">MY</span>
+                {msgKind==="reporter"&&unreadMsgs>0&&<span className="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] md:text-xs" aria-label={`안 읽은 메시지 ${unreadMsgs}개`}>{unreadMsgs}</span>}
               </button>
             )}
             {user.role==="admin"&&(
               <button onClick={()=>{setPage("admin");loadMembers();}} className="flex items-center gap-1 px-2 md:px-3 py-1 md:py-1.5 rounded-lg border border-green-700 text-green-700 hover:bg-green-700 hover:text-white transition-colors text-xs md:text-sm font-medium whitespace-nowrap">
                 <ShieldCheck size={13}/> <span className="hidden sm:inline">관리자 메뉴</span><span className="sm:hidden">관리</span>
-                {(pendingCount+pendingMemberCount)>0&&<span className="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] md:text-xs">{pendingCount+pendingMemberCount}</span>}
+                {(pendingCount+pendingMemberCount+unreadMsgs)>0&&<span className="bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] md:text-xs">{pendingCount+pendingMemberCount+unreadMsgs}</span>}
               </button>
             )}
             <AsyncButton onClick={handleLogout} aria-label="로그아웃" busyLabel={<><RefreshCw size={13} className="animate-spin"/><span className="hidden sm:inline">로그아웃 중...</span></>} className="flex items-center gap-1 px-2 md:px-3 py-1 md:py-1.5 rounded-lg border border-red-400 text-red-400 hover:bg-red-400 hover:text-white transition-colors text-xs md:text-sm font-medium whitespace-nowrap">
@@ -2090,7 +2105,7 @@ export default function App() {
       <header style={{backgroundColor:HEADER_GREEN}} className="sticky top-0 z-40 shadow-md backdrop-blur supports-[backdrop-filter]:bg-opacity-95">
         <div className="relative max-w-6xl mx-auto px-3 md:px-6 py-2 md:py-3.5 flex items-center justify-between gap-2 md:gap-6">
           <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-shrink-0">
-            <button onClick={()=>{setPage("home");setSelected(null);setActiveCat("전체");setActiveType("전체");setSearch("");setSearchOpen(false);setMenuOpen(false);document.title="세계를 알리다 — 표선고등학교 학생 언론사";}} className="text-white font-bold text-lg md:text-[22px] tracking-tight truncate hover:opacity-90 transition-opacity">📰 세계를 알리다</button>
+            <button onClick={()=>{setPage("home");setSelected(null);setActiveCat("전체");setActiveType("전체");setSearch("");setSearchOpen(false);setMenuOpen(false);document.title="오리너구리 — 표선고등학교 학생 언론사";}} className="text-white font-bold text-lg md:text-[22px] tracking-tight truncate hover:opacity-90 transition-opacity">📰 오리너구리</button>
           </div>
           <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 flex-1 justify-center flex-wrap">
             {CATEGORIES.map(c=>{
@@ -2168,13 +2183,14 @@ export default function App() {
                   className={`w-full flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm font-medium ${dark?"active:bg-gray-800":"active:bg-gray-100"}`}><PenLine size={18}/> 글 작성</button>
               )}
               {user?(<>
-                <button onClick={()=>{setMenuOpen(false);setPage("mypage");loadMyArticles(user.id, user.name);loadBookmarks(user.id, !!user.isMember);}}
-                  className={`w-full flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm font-medium ${dark?"active:bg-gray-800":"active:bg-gray-100"}`}><Bookmark size={18}/> 마이페이지</button>
+                <button onClick={()=>{setMenuOpen(false);openMypage();}}
+                  className={`w-full flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm font-medium ${dark?"active:bg-gray-800":"active:bg-gray-100"}`}><Bookmark size={18}/> 마이페이지
+                  {msgKind==="reporter"&&unreadMsgs>0&&<span className="ml-auto bg-red-500 text-white rounded-full px-2 py-0.5 text-xs">{unreadMsgs}</span>}</button>
                 {user.role==="admin"&&(
                   <button onClick={()=>{setMenuOpen(false);setPage("admin");loadMembers();}}
                     className={`w-full flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm font-medium ${dark?"active:bg-gray-800":"active:bg-gray-100"}`}>
                     <ShieldCheck size={18}/> 관리자 메뉴
-                    {(pendingCount+pendingMemberCount)>0&&<span className="ml-auto bg-red-500 text-white rounded-full px-2 py-0.5 text-xs">{pendingCount+pendingMemberCount}</span>}
+                    {(pendingCount+pendingMemberCount+unreadMsgs)>0&&<span className="ml-auto bg-red-500 text-white rounded-full px-2 py-0.5 text-xs">{pendingCount+pendingMemberCount+unreadMsgs}</span>}
                   </button>
                 )}
                 <AsyncButton onClick={async()=>{ setMenuOpen(false); await handleLogout(); }} busyLabel={<><RefreshCw size={18} className="animate-spin"/> 로그아웃 중...</>}
@@ -2446,6 +2462,7 @@ export default function App() {
                 {key:"rejected",label:"반려된 글",icon:<XCircle size={13}/>,cnt:articles.filter(a=>a.status==="rejected").length,urgent:false},
                 {key:"members",label:"회원 관리",icon:<ShieldCheck size={13}/>,cnt:pendingMemberCount,urgent:true},
                 {key:"subscribers",label:"구독자",icon:<Mail size={13}/>,cnt:subscribers.length,urgent:false},
+                {key:"messages",label:"기자 메시지",icon:<MessageCircle size={13}/>,cnt:unreadMsgs,urgent:true},
               ].map(t=>(
                 <button key={t.key} onClick={()=>setAdminTab(t.key)}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium border transition-colors"
@@ -2530,7 +2547,12 @@ export default function App() {
               </div>
             )}
 
-            {adminTab!=="members"&&adminTab!=="subscribers"&&(articles.filter(a=>a.status===adminTab).length===0
+            {/* 기자 메시지 탭 */}
+            {adminTab==="messages"&&(
+              <AdminMessages dark={dark} card={card} onSessionExpired={handleStaffSessionExpired} onRead={refreshUnreadMsgs}/>
+            )}
+
+            {adminTab!=="members"&&adminTab!=="subscribers"&&adminTab!=="messages"&&(articles.filter(a=>a.status===adminTab).length===0
               ?<div className={`rounded-xl border p-10 text-center text-gray-400 text-sm ${card}`}>해당 글이 없습니다.</div>
               :<div className="space-y-3">
                 {articles.filter(a=>a.status===adminTab).map(a=>(
@@ -2611,7 +2633,18 @@ export default function App() {
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-medium transition-colors ${mypageTab==="bookmarks"?(dark?"bg-gray-700 text-white shadow":"bg-white shadow text-gray-900"):(dark?"text-gray-400":"text-gray-500")}`}>
                 <BookmarkCheck size={14}/> 저장한 글 <span className={`text-xs px-1.5 rounded-full ${mypageTab==="bookmarks"?(dark?"bg-gray-600":"bg-gray-100 text-gray-600"):"opacity-60"}`}>{bookmarkedArticles.length}</span>
               </button>
+              {msgKind==="reporter"&&(
+                <button onClick={()=>setMypageTab("messages")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-medium transition-colors ${mypageTab==="messages"?(dark?"bg-gray-700 text-white shadow":"bg-white shadow text-gray-900"):(dark?"text-gray-400":"text-gray-500")}`}>
+                  <MessageCircle size={14}/> 메시지 {unreadMsgs>0&&<span className="text-xs px-1.5 rounded-full bg-red-500 text-white">{unreadMsgs}</span>}
+                </button>
+              )}
             </div>
+
+            {/* 관리자와의 메시지 (기자·칼럼니스트) */}
+            {mypageTab==="messages"&&msgKind==="reporter"&&(
+              <ReporterMessages dark={dark} card={card} getAuthHeaders={memberAuthHeaders} onRead={refreshUnreadMsgs}/>
+            )}
 
             {/* 내가 쓴 글 */}
             {mypageTab==="written"&&(
@@ -2894,7 +2927,7 @@ export default function App() {
               </div>
               <SidebarInfo dark={dark} card={card}/>
               <div className={`rounded-xl border p-4 lg:p-5 ${card}`}>
-                <h3 className="font-bold text-sm mb-3">세계를 알리다 SNS</h3>
+                <h3 className="font-bold text-sm mb-3">오리너구리 SNS</h3>
                 <div className="space-y-2">
                   {SNS.map(s=>(
                     s.href ? (
@@ -3064,7 +3097,7 @@ export default function App() {
                 </div>
                 <SidebarInfo dark={dark} card={card}/>
                 <div className={`rounded-xl border p-4 lg:p-5 ${card}`}>
-                  <h3 className="font-bold text-sm mb-3">세계를 알리다 SNS</h3>
+                  <h3 className="font-bold text-sm mb-3">오리너구리 SNS</h3>
                   <div className="space-y-2">
                     {SNS.map(s=>(
                       s.href ? (
@@ -3088,7 +3121,7 @@ export default function App() {
         <section className="mt-8 md:mt-12 relative overflow-hidden" style={{backgroundColor:SCD}}>
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{backgroundImage:"radial-gradient(circle at 20% 50%, white 0%, transparent 50%), radial-gradient(circle at 80% 50%, white 0%, transparent 50%)"}}/>
           <div className="relative max-w-6xl mx-auto px-4 py-8 md:py-14 text-center">
-            <h3 className="text-white text-lg md:text-2xl lg:text-3xl font-bold mb-1.5 md:mb-2 tracking-tight">📬 세계를 알리다 뉴스레터 구독</h3>
+            <h3 className="text-white text-lg md:text-2xl lg:text-3xl font-bold mb-1.5 md:mb-2 tracking-tight">📬 오리너구리 뉴스레터 구독</h3>
             <p className="text-green-200 text-xs md:text-base mb-4 md:mb-6 px-2">매주 목요일 아침 주요 소식을 이메일로 받아보세요.</p>
             {subscribed
               ?<p className="text-green-300 font-medium text-sm md:text-base">✅ 확인 메일을 보냈습니다! 메일의 링크를 누르면 구독이 완료됩니다.</p>
@@ -3120,7 +3153,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
             <div>
-              <p className="font-bold text-base md:text-lg mb-1" style={{color:accentText}}>📰 세계를 알리다</p>
+              <p className="font-bold text-base md:text-lg mb-1" style={{color:accentText}}>📰 오리너구리</p>
               <p className="text-xs md:text-sm text-gray-500">표선고등학교 학생 언론사</p>
             </div>
             <div className="text-xs md:text-sm text-gray-500 space-y-1 md:text-right">
@@ -3139,7 +3172,7 @@ export default function App() {
             </div>
           </div>
           <div className={`mt-5 md:mt-7 pt-4 md:pt-5 text-center text-[11px] md:text-xs text-gray-400 border-t ${dark?"border-gray-800":"border-gray-100"}`}>
-            © 2026 세계를 알리다. All rights reserved.
+            © 2026 오리너구리. All rights reserved.
           </div>
         </div>
       </footer>

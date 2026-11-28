@@ -8,9 +8,11 @@ import articles from './_lib/admin/articles.js';
 import members from './_lib/admin/members.js';
 import subscribers from './_lib/admin/subscribers.js';
 import suggestions from './_lib/admin/suggestions.js';
+import messages from './_lib/admin/messages.js';
 import { guardMutation } from './_lib/csrf.js';
 
-const handlers = { articles, members, subscribers, suggestions };
+// messages는 관리자뿐 아니라 기자(회원 세션)도 쓴다 — 권한 확인은 각 처리기 안에서 한다.
+const handlers = { articles, members, subscribers, suggestions, messages };
 
 export default async function handler(req, res) {
   // CSRF/교차 출처 방어: preflight 처리 + 변경 요청 Origin 검증(모든 admin 리소스 공통).
