@@ -34,9 +34,9 @@ export default async function handler(req, res) {
   for (const { email } of subscribers) {
     try {
       await transporter.sendMail({
-        from: `세계를 알리다 <${process.env.GMAIL_USER}>`,
+        from: `오리너구리 <${process.env.GMAIL_USER}>`,
         to: email,
-        subject: `📰 세계를 알리다 주간 뉴스레터 — ${dateStr}`,
+        subject: `📰 오리너구리 주간 뉴스레터 — ${dateStr}`,
         html,
       })
       sent++
@@ -63,11 +63,11 @@ function buildHTML(articles, siteUrl, dateStr) {
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
 <div style="max-width:600px;margin:0 auto;padding:20px;">
   <div style="background:#1a6b3c;padding:32px 24px;text-align:center;border-radius:12px 12px 0 0;">
-    <h1 style="color:white;margin:0;font-size:24px;">📰 세계를 알리다</h1>
+    <h1 style="color:white;margin:0;font-size:24px;">📰 오리너구리</h1>
     <p style="color:#a7f3d0;margin:8px 0 0;font-size:14px;">${dateStr} 주간 뉴스레터</p>
   </div>
   <div style="background:white;padding:24px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;border-top:none;">
-    <p style="color:#374151;margin:0 0 4px;font-size:15px;">안녕하세요! 이번 주 <strong>세계를 알리다</strong> 주요 기사를 전해드립니다.</p>
+    <p style="color:#374151;margin:0 0 4px;font-size:15px;">안녕하세요! 이번 주 <strong>오리너구리</strong> 주요 기사를 전해드립니다.</p>
     ${items||'<p style="color:#9ca3af;text-align:center;padding:20px 0;">이번 주 발행된 기사가 없습니다.</p>'}
     <div style="margin-top:24px;text-align:center;">
       <a href="${siteUrl}" style="background:#1a6b3c;color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;display:inline-block;">전체 기사 보러가기</a>

@@ -73,12 +73,12 @@ export default async function handler(req, res) {
 
   try {
     await transporter.sendMail({
-      from: `세계를 알리다 <${process.env.GMAIL_USER}>`,
+      from: `오리너구리 <${process.env.GMAIL_USER}>`,
       to: addr,
-      subject: '📬 [세계를 알리다] 뉴스레터 구독 확인',
+      subject: '📬 [오리너구리] 뉴스레터 구독 확인',
       html: `<div style="max-width:480px;margin:0 auto;font-family:-apple-system,'Segoe UI',sans-serif;">
         <div style="background:#1a6b3c;padding:24px;border-radius:12px 12px 0 0;text-align:center;">
-          <h1 style="color:#fff;margin:0;font-size:20px;">📰 세계를 알리다</h1>
+          <h1 style="color:#fff;margin:0;font-size:20px;">📰 오리너구리</h1>
         </div>
         <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:24px;border-radius:0 0 12px 12px;">
           <p style="color:#374151;font-size:15px;line-height:1.6;">아래 버튼을 누르면 <strong>뉴스레터 구독</strong>이 완료됩니다. 본인이 신청하지 않았다면 이 메일을 무시하세요.</p>

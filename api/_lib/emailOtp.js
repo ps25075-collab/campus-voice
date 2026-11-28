@@ -45,9 +45,9 @@ export async function sendOtpMail(to, code) {
   const t = mailer();
   if (!t) return false;
   await t.sendMail({
-    from: `세계를 알리다 <${process.env.GMAIL_USER}>`,
+    from: `오리너구리 <${process.env.GMAIL_USER}>`,
     to,
-    subject: `[세계를 알리다] 관리자 로그인 인증 코드 ${code}`,
+    subject: `[오리너구리] 관리자 로그인 인증 코드 ${code}`,
     text: [
       `관리자 로그인 2단계 인증 코드입니다.`,
       ``,

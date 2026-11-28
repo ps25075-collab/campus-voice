@@ -27,7 +27,7 @@ export async function sendAlert(subject, text) {
     if (!t) return false;
     const to = process.env.ALERT_EMAIL || process.env.GMAIL_USER;
     await t.sendMail({
-      from: `세계를 알리다 보안 <${process.env.GMAIL_USER}>`,
+      from: `오리너구리 보안 <${process.env.GMAIL_USER}>`,
       to,
       subject: `🚨 [보안 경보] ${subject}`,
       text,

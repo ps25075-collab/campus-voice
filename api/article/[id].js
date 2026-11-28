@@ -71,7 +71,7 @@ export default async function handler(req, res) {
   }
 
   if (article) {
-    const title = `${article.title} — 세계를 알리다`;
+    const title = `${article.title} — 오리너구리`;
     const desc = summarize(article.summary || article.body, 180);
     const image =
       article.image && /^https?:/.test(article.image)
@@ -105,11 +105,11 @@ export default async function handler(req, res) {
       dateModified: article.created_at || article.date || undefined,
       author: {
         '@type': article.author ? 'Person' : 'Organization',
-        name: article.author || '세계를 알리다 편집부',
+        name: article.author || '오리너구리 편집부',
       },
       publisher: {
         '@type': 'Organization',
-        name: '세계를 알리다',
+        name: '오리너구리',
         logo: { '@type': 'ImageObject', url: `${BASE}/icon-512.png`, width: 512, height: 512 },
       },
       image: [image],
@@ -135,7 +135,7 @@ export default async function handler(req, res) {
         : '';
     const content =
       `<article id="ssr" style="${SSR_STYLE}">` +
-      `<p style="margin-bottom:8px"><a href="/" style="color:#1a6b3c;text-decoration:none;font-weight:600">← 세계를 알리다</a></p>` +
+      `<p style="margin-bottom:8px"><a href="/" style="color:#1a6b3c;text-decoration:none;font-weight:600">← 오리너구리</a></p>` +
       (meta ? `<p style="font-size:13px;color:#6b7280;margin-bottom:8px">${meta}</p>` : '') +
       `<h1 style="font-size:28px;font-weight:800;line-height:1.3;margin-bottom:12px">${escapeHtml(article.title)}</h1>` +
       (article.summary ? `<p style="font-size:18px;color:#374151;margin-bottom:16px">${escapeHtml(article.summary)}</p>` : '') +

@@ -110,8 +110,8 @@ export function renderHomeHtml(shell, articles) {
   const content =
     `<div id="ssr" style="${SSR_STYLE}">` +
     `<header style="margin-bottom:8px">` +
-    `<h1 style="font-size:26px;font-weight:800;color:#1a6b3c;margin-bottom:6px">세계를 알리다 — 표선고등학교 학생 언론사</h1>` +
-    `<p style="font-size:15px;color:#4b5563">표선고등학교 학생 언론사 '세계를 알리다'. 경제·문화·기술 분야 학생 기자들이 직접 쓴 기사와 칼럼을 만나보세요.</p>` +
+    `<h1 style="font-size:26px;font-weight:800;color:#1a6b3c;margin-bottom:6px">오리너구리 — 표선고등학교 학생 언론사</h1>` +
+    `<p style="font-size:15px;color:#4b5563">표선고등학교 학생 언론사 '오리너구리'. 경제·문화·기술 분야 학생 기자들이 직접 쓴 기사와 칼럼을 만나보세요.</p>` +
     `</header>` +
     `<ul style="list-style:none;padding:0;margin:0">${items}</ul>` +
     `</div>`;
