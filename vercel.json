@@ -1,6 +1,12 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "campus-voice-green-gamma.vercel.app" }],
+      "destination": "https://pyoseon-ducky.vercel.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "campus-voice-green-gamma.vercel.app" }],
       "destination": "https://pyoseon-ducky.vercel.app/:path*",
