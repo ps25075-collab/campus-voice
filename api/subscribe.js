@@ -11,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const MAX_ATTEMPTS = 5
 const WINDOW_SECONDS = 15 * 60 // 15분
-const RESEND_COOLDOWN_MS = 60 * 60 * 1000 // 동일 미확인 주소 확인메일 재발송 최소 간격(메일폭탄 방지)
+const RESEND_COOLDOWN_MS = 3 * 60 * 1000 // 동일 미확인 주소 확인메일 재발송 최소 간격(메일폭탄 방지). 못 받았을 때 곧 재시도 가능하도록 3분
 
 export default async function handler(req, res) {
   if (guardMutation(req, res)) return // CSRF: preflight 처리 + 교차 출처 차단
@@ -73,9 +73,17 @@ export default async function handler(req, res) {
   })
 
   try {
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: `오리너구리 <${process.env.GMAIL_USER}>`,
+      replyTo: process.env.GMAIL_USER,
       to: addr,
+      // 텍스트 본문 병행: HTML 전용 메일은 스팸 분류 점수가 높아진다.
+      text: `오리너구리 뉴스레터 구독 확인
+
+아래 링크를 열면 구독이 완료됩니다. 본인이 신청하지 않았다면 이 메일을 무시하세요.
+
+${confirmUrl}
+`,
       subject: '📬 [오리너구리] 뉴스레터 구독 확인',
       html: `<div style="max-width:480px;margin:0 auto;font-family:-apple-system,'Segoe UI',sans-serif;">
         <div style="background:#1a6b3c;padding:24px;border-radius:12px 12px 0 0;text-align:center;">
@@ -90,6 +98,9 @@ export default async function handler(req, res) {
         </div>
       </div>`,
     })
+    // 수락된 수신자가 없으면 실패로 처리(Gmail이 거부한 경우)
+    if (!info.accepted || info.accepted.length === 0) throw new Error('rejected: ' + JSON.stringify(info.rejected))
+    console.log('confirm mail sent:', info.response)
   } catch (e) {
     console.error('confirm mail failed:', e.message)
     // 발송 실패 → 쿨다운 해제(사용자가 바로 다시 시도할 수 있게)

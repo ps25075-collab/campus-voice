@@ -3126,8 +3126,8 @@ export default function App() {
             {subscribed
               ?<p className="text-green-300 font-medium text-sm md:text-base">{
                 subscribed==="already"?"✅ 이미 구독 중인 이메일입니다."
-                :subscribed==="pending"?"📩 이미 확인 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 눌러주세요. 1시간 뒤에도 못 받으셨다면 다시 신청해주세요."
-                :"✅ 확인 메일을 보냈습니다! 메일의 링크를 누르면 구독이 완료됩니다."}</p>
+                :subscribed==="pending"?"📩 이미 확인 메일을 보냈습니다. 메일함(스팸함·프로모션 포함)에서 링크를 눌러주세요. 3분 뒤에도 못 받으셨다면 다시 신청해주세요."
+                :"✅ 확인 메일을 보냈습니다! 메일의 링크를 누르면 구독이 완료됩니다. (안 보이면 스팸함도 확인해주세요)"}</p>
               :<div className="max-w-sm md:max-w-md mx-auto">
                 <div className="flex flex-col sm:flex-row justify-center gap-2">
                   <input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="이메일 주소를 입력하세요" className="flex-1 px-4 py-2.5 md:py-3 rounded-lg text-sm md:text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-400 shadow-sm"/>
