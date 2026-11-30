@@ -53,17 +53,17 @@ export default async function handler(req, res) {
 
   // 최근에 확인메일을 보낸 미확인 주소면 재발송하지 않음(메일폭탄 방지)
   if (existing?.confirm_sent_at && (now - new Date(existing.confirm_sent_at).getTime()) < RESEND_COOLDOWN_MS)
-    return res.status(200).json({ ok: true, pending: true })
+    return res.status(200).json({ ok: true, pending: true, cooldown: true })
+
+  // 메일 설정이 없으면 DB에 쓰기 전에 실패 처리(쿨다운만 걸려 재시도가 막히는 일 방지)
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)
+    return res.status(500).json({ error: 'mailer not configured' })
 
   const token = crypto.randomBytes(24).toString('hex')
   const { error: upErr } = await supabase
     .from('subscribers')
     .upsert({ email: addr, confirmed: false, confirm_token: token, confirm_sent_at: new Date().toISOString() }, { onConflict: 'email' })
   if (upErr) return res.status(500).json({ error: '저장 실패' })
-
-  // 확인 메일 발송 (GMAIL 미설정 시 발송 불가 → 500)
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD)
-    return res.status(500).json({ error: 'mailer not configured' })
 
   const siteUrl = SITE_URL
   const confirmUrl = `${siteUrl}/api/subscribe-confirm?token=${token}`
@@ -92,6 +92,8 @@ export default async function handler(req, res) {
     })
   } catch (e) {
     console.error('confirm mail failed:', e.message)
+    // 발송 실패 → 쿨다운 해제(사용자가 바로 다시 시도할 수 있게)
+    await supabase.from('subscribers').update({ confirm_sent_at: null }).eq('email', addr)
     return res.status(500).json({ error: '확인 메일 발송에 실패했습니다.' })
   }
 

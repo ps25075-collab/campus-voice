@@ -15,7 +15,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const { data, error } = await supabase
-      .from('subscribers').select('*').order('created_at', { ascending: false });
+      .from('subscribers').select('id, email, confirmed, created_at').order('created_at', { ascending: false });
     if (error) return res.status(500).json({ error: 'load failed' });
     return res.status(200).json({ subscribers: data || [] });
   }

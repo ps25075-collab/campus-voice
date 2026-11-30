@@ -1672,12 +1672,12 @@ export default function App() {
     }catch{ alert('삭제 중 오류가 발생했습니다.'); }
   };
   const copySubscriberEmails=async()=>{
-    const text=subscribers.map(s=>s.email).join(', ');
-    try{ await navigator.clipboard.writeText(text); alert(`구독자 이메일 ${subscribers.length}개를 클립보드에 복사했습니다.`); }
+    const ok=subscribers.filter(s=>s.confirmed);const text=ok.map(s=>s.email).join(', ');
+    try{ await navigator.clipboard.writeText(text); alert(`구독자 이메일 ${ok.length}개를 클립보드에 복사했습니다.`); }
     catch{ alert('복사에 실패했습니다.'); }
   };
   const exportSubscribersCsv=()=>{
-    const rows=[['email','subscribed_at'], ...subscribers.map(s=>[s.email, s.created_at||''])];
+    const rows=[['email','subscribed_at'], ...subscribers.filter(s=>s.confirmed).map(s=>[s.email, s.created_at||''])];
     const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});  // BOM: 엑셀 한글 깨짐 방지
     const url=URL.createObjectURL(blob);
@@ -2522,7 +2522,7 @@ export default function App() {
             {adminTab==="subscribers"&&(
               <div className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <p className="text-sm text-gray-500">뉴스레터 구독자 <span className="font-semibold" style={{color:accentText}}>{subscribers.length}</span>명</p>
+                  <p className="text-sm text-gray-500">뉴스레터 구독자 <span className="font-semibold" style={{color:accentText}}>{subscribers.filter(s=>s.confirmed).length}</span>명{subscribers.some(s=>!s.confirmed)&&<span className="text-xs text-gray-400"> (확인 대기 {subscribers.filter(s=>!s.confirmed).length}명 별도)</span>}</p>
                   {subscribers.length>0&&(
                     <div className="flex gap-2">
                       <button onClick={copySubscriberEmails} className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border ${dark?"border-gray-700 text-gray-300 hover:bg-gray-800":"border-gray-300 text-gray-600 hover:bg-gray-50"}`}><Copy size={12}/> 이메일 전체 복사</button>
@@ -2537,7 +2537,7 @@ export default function App() {
                       <div key={s.id} className="flex items-center justify-between gap-3 p-3 md:p-4">
                         <div className="min-w-0">
                           <p className="text-sm font-medium truncate flex items-center gap-1.5"><Mail size={13} className="text-gray-400 flex-shrink-0"/> {s.email}</p>
-                          {s.created_at&&<p className="text-xs text-gray-400 mt-0.5">{new Date(s.created_at).toLocaleDateString('ko-KR')} 구독</p>}
+                          {s.created_at&&<p className="text-xs text-gray-400 mt-0.5">{new Date(s.created_at).toLocaleDateString('ko-KR')} {s.confirmed?"구독":"· 확인 대기 중(뉴스레터 미발송)"}</p>}
                         </div>
                         <AsyncButton onClick={()=>deleteSubscriber(s.id)} busyLabel={<><RefreshCw size={12} className="animate-spin"/> 삭제 중</>} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white flex-shrink-0"><Trash2 size={12}/> 삭제</AsyncButton>
                       </div>
@@ -3124,7 +3124,10 @@ export default function App() {
             <h3 className="text-white text-lg md:text-2xl lg:text-3xl font-bold mb-1.5 md:mb-2 tracking-tight">📬 오리너구리 뉴스레터 구독</h3>
             <p className="text-green-200 text-xs md:text-base mb-4 md:mb-6 px-2">매주 목요일 아침 주요 소식을 이메일로 받아보세요.</p>
             {subscribed
-              ?<p className="text-green-300 font-medium text-sm md:text-base">✅ 확인 메일을 보냈습니다! 메일의 링크를 누르면 구독이 완료됩니다.</p>
+              ?<p className="text-green-300 font-medium text-sm md:text-base">{
+                subscribed==="already"?"✅ 이미 구독 중인 이메일입니다."
+                :subscribed==="pending"?"📩 이미 확인 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 눌러주세요. 1시간 뒤에도 못 받으셨다면 다시 신청해주세요."
+                :"✅ 확인 메일을 보냈습니다! 메일의 링크를 누르면 구독이 완료됩니다."}</p>
               :<div className="max-w-sm md:max-w-md mx-auto">
                 <div className="flex flex-col sm:flex-row justify-center gap-2">
                   <input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="이메일 주소를 입력하세요" className="flex-1 px-4 py-2.5 md:py-3 rounded-lg text-sm md:text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-400 shadow-sm"/>
@@ -3136,7 +3139,7 @@ export default function App() {
                     try{
                       const hp=(typeof document!=='undefined'&&document.getElementById('cv_hp')?.value)||"";
                       const r=await fetch("/api/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,hp})});
-                      if(r.ok){ setSubscribed(true); }
+                      if(r.ok){ const j=await r.json().catch(()=>({})); setSubscribed(j.already?"already":j.pending&&j.cooldown?"pending":true); }
                       else if(r.status===429){ setSubscribeErr("요청이 너무 많습니다. 잠시 후 다시 시도해주세요."); }
                       else { setSubscribeErr("구독 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요."); }
                     }catch{ setSubscribeErr("네트워크 오류로 구독에 실패했습니다."); }
